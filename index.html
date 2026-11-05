@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07070a">
+  <title>AFHIMNA</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <script>
+    // Terapkan tema sebelum render agar tidak berkedip
+    (function(){
+      var t;
+      try { t = localStorage.getItem("afhimna-theme"); } catch(e){}
+      if(t !== "light" && t !== "dark"){
+        t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+
+  <style>
+    :root{
+      --bg:#07070a;
+      --bg-glow:#1b1608;
+      --text:#f4efe4;
+      --muted:#aaa392;
+      --accent:#e3bb4f;
+      --accent-soft:rgba(227,187,79,.18);
+      --line:rgba(255,255,255,.16);
+      --line-strong:rgba(227,187,79,.85);
+      --glass:rgba(255,255,255,.05);
+      --spot:rgba(227,187,79,.22);
+      --shadow:0 0 30px rgba(227,187,79,.12);
+      --icon-bg:rgba(255,255,255,.05);
+      --blob1:rgba(227,187,79,.16);
+      --blob2:rgba(90,110,255,.12);
+    }
+    :root[data-theme="light"]{
+      --bg:#f2f5fb;
+      --bg-glow:#ffffff;
+      --text:#10213f;
+      --muted:#55627f;
+      --accent:#1c3d7a;
+      --accent-soft:rgba(28,61,122,.12);
+      --line:rgba(16,33,63,.2);
+      --line-strong:rgba(28,61,122,.8);
+      --glass:rgba(255,255,255,.72);
+      --spot:rgba(28,61,122,.14);
+      --shadow:0 10px 30px rgba(28,61,122,.16);
+      --icon-bg:#10213f;
+      --blob1:rgba(28,61,122,.14);
+      --blob2:rgba(214,170,60,.2);
+    }
+
+    *{ box-sizing:border-box; }
+    html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+    body{
+      margin:0;
+      min-height:100vh;
+      padding:56px 0 40px;
+      padding-top:calc(56px + env(safe-area-inset-top,0px));
+      padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      background:radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 62%);
+      background-color:var(--bg);
+      color:var(--text);
+      font-family:'Source Sans 3',sans-serif;
+      overflow-x:hidden;
+      opacity:0;
+      transition:opacity 1.2s ease;
+    }
+    body.loaded{ opacity:1; }
+
+    /* ===== Latar bergerak ===== */
+    .bg{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+    .blob{
+      position:absolute; width:55vmax; height:55vmax; border-radius:50%;
+      filter:blur(70px); opacity:.9;
+    }
+    .blob.b1{ background:var(--blob1); top:-20vmax; left:-15vmax; animation:drift1 22s ease-in-out infinite alternate; }
+    .blob.b2{ background:var(--blob2); bottom:-25vmax; right:-18vmax; animation:drift2 26s ease-in-out infinite alternate; }
+    @keyframes drift1{ to{ transform:translate(12vmax,10vmax) scale(1.15); } }
+    @keyframes drift2{ to{ transform:translate(-10vmax,-12vmax) scale(1.1); } }
+
+    .letter{
+      position:absolute; bottom:-80px;
+      font-family:'Amiri',serif;
+      color:var(--accent);
+      opacity:0;
+      animation:rise linear infinite;
+    }
+    @keyframes rise{
+      0%{ transform:translateY(0) rotate(0deg); opacity:0; }
+      12%{ opacity:.1; }
+      85%{ opacity:.07; }
+      100%{ transform:translateY(-115vh) rotate(25deg); opacity:0; }
+    }
+
+    /* ===== Tombol tema ===== */
+    .theme-toggle{
+      position:fixed;
+      top:calc(16px + env(safe-area-inset-top,0px));
+      right:16px;
+      z-index:20;
+      width:48px; height:48px;
+      border-radius:50%;
+      border:1px solid var(--line);
+      background:var(--glass);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      color:var(--accent);
+      cursor:pointer;
+      display:grid; place-items:center;
+      box-shadow:var(--shadow);
+      transition:transform .4s cubic-bezier(.34,1.56,.64,1), border-color .3s;
+    }
+    .theme-toggle:hover{ transform:scale(1.1) rotate(15deg); border-color:var(--line-strong); }
+    .theme-toggle:active{ transform:scale(.92); }
+    .theme-toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+    .theme-toggle svg{
+      grid-area:1/1; width:22px; height:22px;
+      transition:transform .7s cubic-bezier(.65,0,.2,1), opacity .5s ease;
+    }
+    .theme-toggle .sun{ opacity:0; transform:rotate(-90deg) scale(.3); }
+    .theme-toggle .moon{ opacity:1; transform:rotate(0) scale(1); }
+    :root[data-theme="light"] .theme-toggle .sun{ opacity:1; transform:rotate(0) scale(1); }
+    :root[data-theme="light"] .theme-toggle .moon{ opacity:0; transform:rotate(90deg) scale(.3); }
+
+    /* ===== Transisi tema (tirai lingkaran) ===== */
+    ::view-transition-old(root),
+    ::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+    ::view-transition-old(root){ z-index:1; }
+    ::view-transition-new(root){ z-index:2; }
+    html.theme-fade, html.theme-fade *{
+      transition:background-color .6s ease, color .6s ease, border-color .6s ease !important;
+    }
+
+    /* ===== Konten ===== */
+    .link-container{
+      width:100%;
+      max-width:700px;
+      padding:0 20px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      text-align:center;
+    }
+
+    .reveal{
+      opacity:0;
+      transform:translateY(36px);
+      transition:opacity .9s ease, transform .9s cubic-bezier(.19,1,.22,1);
+    }
+    .reveal.show{ opacity:1; transform:translateY(0); }
+
+    .profile-wrap{
+      position:relative;
+      width:208px; height:208px;
+      margin:20px auto;
+      border-radius:50%;
+      transform:scale(.85);
+    }
+    .profile-wrap.show{ transform:scale(1); }
+    .profile-wrap::before{
+      content:""; position:absolute; inset:-5px; border-radius:50%;
+      background:conic-gradient(from 0deg, var(--accent), transparent 35%, var(--accent) 70%, transparent);
+      animation:spin 9s linear infinite;
+      -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+              mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    }
+    .profile-wrap::after{
+      content:""; position:absolute; inset:-18px; border-radius:50%;
+      background:radial-gradient(circle, var(--accent-soft), transparent 68%);
+      z-index:-1;
+      animation:pulse 4.5s ease-in-out infinite;
+    }
+    @keyframes spin{ to{ transform:rotate(360deg); } }
+    @keyframes pulse{ 50%{ transform:scale(1.12); opacity:.6; } }
+    .profile-image{
+      display:block; width:100%; height:100%;
+      border-radius:50%; object-fit:cover;
+      border:4px solid var(--bg);
+    }
+
+    .profile-caption{
+      margin:14px 0 0;
+      font-size:16px;
+      line-height:1.7;
+      color:var(--muted);
+      max-width:560px;
+    }
+    .profile-caption.title{
+      font-family:'Cormorant Garamond',serif;
+      font-size:30px;
+      font-weight:700;
+      letter-spacing:2px;
+      color:var(--text);
+      background:linear-gradient(100deg, var(--text) 30%, var(--accent) 50%, var(--text) 70%);
+      background-size:250% 100%;
+      -webkit-background-clip:text; background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:shine 6s ease-in-out infinite;
+    }
+    @keyframes shine{ 0%,100%{ background-position:100% 0; } 50%{ background-position:0 0; } }
+
+    .links{
+      width:100%;
+      max-width:520px;
+      margin-top:28px;
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:14px;
+    }
+    /* Jika jumlah tombol ganjil, tombol terakhir di tengah */
+    .links .link-button:last-child:nth-child(odd){
+      grid-column:1 / -1;
+      justify-self:center;
+      width:calc(50% - 7px);
+    }
+    .links-msg{ grid-column:1 / -1; color:var(--muted); font-size:14px; }
+    .link-button{
+      --mx:50%; --my:50%;
+      position:relative;
+      display:block;
+      width:100%;
+      margin:0;
+      padding:18px 12px;
+      text-align:center;
+      text-decoration:none;
+      color:var(--text);
+      background:
+        radial-gradient(180px circle at var(--mx) var(--my), var(--spot), transparent 70%),
+        var(--glass);
+      border:1px solid var(--line);
+      border-radius:40px;
+      font-family:'Cormorant Garamond',serif;
+      font-weight:600;
+      font-size:19px;
+      letter-spacing:1.5px;
+      overflow:hidden;
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+      transition:opacity .9s ease, transform .6s cubic-bezier(.19,1,.22,1), border-color .4s, box-shadow .4s;
+    }
+    .link-button::before{
+      content:""; position:absolute; top:0; left:-100%; width:100%; height:100%;
+      background:linear-gradient(120deg, transparent, var(--accent-soft), transparent);
+      transition:left .8s;
+    }
+    .link-button:hover::before{ left:100%; }
+    .link-button.show:hover{
+      transform:translateY(-4px) scale(1.02);
+      border-color:var(--line-strong);
+      box-shadow:var(--shadow);
+    }
+    .link-button.show:active{ transform:scale(.97); }
+    .link-button:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+
+    /* ===== Pengunjung ===== */
+    .visitor-wrapper{ margin-top:40px; display:flex; justify-content:center; padding:0 20px; }
+    .visitor-card{
+      display:flex; align-items:center; gap:18px;
+      padding:18px 30px;
+      border-radius:20px;
+      background:var(--glass);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      transition:transform .4s ease, border-color .4s ease;
+    }
+    .visitor-card:hover{ transform:translateY(-4px); border-color:var(--line-strong); }
+    .visitor-icon{ font-size:30px; animation:float 3.2s ease-in-out infinite; }
+    @keyframes float{ 50%{ transform:translateY(-5px) rotate(-6deg); } }
+    .visitor-info{ text-align:left; }
+    .visitor-label{ font-size:13px; letter-spacing:1px; color:var(--muted); }
+    .visitor-number{
+      font-family:'Cormorant Garamond',serif;
+      font-size:38px; font-weight:700; line-height:1.1;
+      color:var(--accent); letter-spacing:1px;
+      font-variant-numeric:tabular-nums;
+    }
+
+    /* ===== Sosial ===== */
+    .social-container{ margin-top:40px; padding:0 20px; text-align:center; }
+    .social-container p{ font-size:13px; color:var(--muted); margin:0 0 14px; }
+    .social-icons{ display:flex; justify-content:center; gap:24px; }
+    .social-icon{
+      width:52px; height:52px; padding:7px;
+      border-radius:16px;
+      background:var(--icon-bg);
+      border:1px solid var(--line);
+      transition:transform .4s cubic-bezier(.34,1.56,.64,1), box-shadow .4s;
+    }
+    .social-icon:hover{ transform:scale(1.15) translateY(-4px) rotate(-4deg); box-shadow:var(--shadow); }
+    .support-text{ margin-top:18px; font-size:13px; color:var(--muted); }
+    .support-text a{
+      color:var(--text); font-weight:500; text-decoration:none;
+      border-bottom:1px solid var(--accent);
+      transition:color .3s;
+    }
+    .support-text a:hover{ color:var(--accent); }
+    .copyright{ margin-top:14px; font-size:11px; letter-spacing:.6px; color:var(--muted); opacity:.7; }
+
+    @media(max-width:600px){
+      .link-button{ padding:15px 8px; font-size:16px; letter-spacing:1px; }
+      .links{ gap:12px; }
+      .links .link-button:last-child:nth-child(odd){ width:calc(50% - 6px); }
+      .profile-wrap{ width:160px; height:160px; }
+      .profile-caption.title{ font-size:26px; }
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{ animation:none !important; }
+      .letter{ display:none; }
+      .reveal{ transition:opacity .4s ease; transform:none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+</div>
+
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Ganti mode gelap / terang" title="Ganti tema">
+  <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+</button>
+
+<div class="link-container">
+  <div class="profile-wrap reveal">
+    <img src="https://res.cloudinary.com/dmecuyazc/image/upload/v1766832638/aasa_ljciat.png" alt="Profil" class="profile-image">
+  </div>
+  <p class="profile-caption title reveal">ASAH FAHAM ILMU NAHWU</p>
+  <p class="profile-caption reveal">Kuis ini hanyalah kuis sederhana, setidaknya bisa membantu anda untuk kembali ke dimensi renung pribadi dan kembali mengais memori yang pernah hinggap di sanubari.</p>
+  <p class="profile-caption reveal">Ikuti kuis ini dan tingkatkan pemahamanmu tentang ilmu Nahwu dan ilmu-ilmu lainnya.</p>
+
+  <div class="links" id="links"></div>
+</div>
+
+<div class="visitor-wrapper reveal">
+  <div class="visitor-card">
+    <div class="visitor-icon">🪶</div>
+    <div class="visitor-info">
+      <div class="visitor-label">Total Pengunjung</div>
+      <div class="visitor-number" id="visitorCount">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="social-container reveal">
+  <p>Temukan lebih banyak kuis ilmiah, info lebih lanjut hubungi:</p>
+  <div class="social-icons">
+    <a href="https://www.instagram.com/umarhamdan_a/" target="_blank" rel="noopener" aria-label="Instagram">
+      <img src="https://res.cloudinary.com/dmecuyazc/image/upload/v1766738130/ig_nhlx8u.png" class="social-icon" alt="Instagram">
+    </a>
+  </div>
+  <div class="support-text">
+    Berkenan mendukung kami? <a href="https://afhimna.github.io/share" target="_blank" rel="noopener">Klik di sini</a>.
+  </div>
+  <div class="copyright">© 2025 Afhimna Dev. All Rights Reserved.</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  document.body.classList.add("loaded");
+
+  /* Huruf Arab melayang di latar */
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduce){
+    var letters = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
+    var bg = document.querySelector(".bg");
+    for(var i=0;i<16;i++){
+      var s = document.createElement("span");
+      s.className = "letter";
+      s.textContent = letters[Math.floor(Math.random()*letters.length)];
+      s.style.left = (Math.random()*96)+"%";
+      s.style.fontSize = (28+Math.random()*52)+"px";
+      s.style.animationDuration = (22+Math.random()*24)+"s";
+      s.style.animationDelay = (-Math.random()*40)+"s";
+      bg.appendChild(s);
+    }
+  }
+
+  /* Muncul berurutan */
+  var items = document.querySelectorAll(".reveal");
+  var order = 0;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){
+        var el = en.target;
+        setTimeout(function(){ el.classList.add("show"); }, order*140);
+        order = Math.min(order+1, 8);
+        setTimeout(function(){ order = Math.max(order-1,0); }, 600);
+        io.unobserve(el);
+      }
+    });
+  },{threshold:.15});
+  items.forEach(function(el){ io.observe(el); });
+
+  /* Muat daftar fashl dari link.json */
+  var linksBox = document.getElementById("links");
+
+  function bindButton(b){
+    b.addEventListener("pointermove", function(e){
+      var r = b.getBoundingClientRect();
+      b.style.setProperty("--mx", (e.clientX-r.left)+"px");
+      b.style.setProperty("--my", (e.clientY-r.top)+"px");
+    });
+  }
+
+  function showMsg(text){
+    var p = document.createElement("p");
+    p.className = "links-msg";
+    p.textContent = text;
+    linksBox.appendChild(p);
+  }
+
+  fetch("link.json", { cache:"no-store" })
+    .then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function(list){
+      if(!Array.isArray(list) || !list.length){ showMsg("Belum ada fashl."); return; }
+      list.forEach(function(item){
+        var a = document.createElement("a");
+        a.className = "link-button reveal";
+        a.textContent = item.nama || "FASHL";
+        a.href = item.link || "#";
+        linksBox.appendChild(a);
+        bindButton(a);
+        io.observe(a);
+      });
+    })
+    .catch(function(err){
+      console.error("link.json error:", err);
+      showMsg("Daftar fashl gagal dimuat. Pastikan link.json ada satu folder dengan index.html.");
+    });
+
+  /* Mode gelap / terang */
+  var root = document.documentElement;
+  var btn = document.getElementById("themeToggle");
+  var meta = document.querySelector('meta[name="theme-color"]');
+
+  function applyTheme(t){
+    root.setAttribute("data-theme", t);
+    if(meta) meta.setAttribute("content", t === "light" ? "#f2f5fb" : "#07070a");
+    try{ localStorage.setItem("afhimna-theme", t); }catch(e){}
+  }
+  if(meta) meta.setAttribute("content", root.getAttribute("data-theme") === "light" ? "#f2f5fb" : "#07070a");
+
+  btn.addEventListener("click", function(){
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+
+    if(!document.startViewTransition || reduce){
+      root.classList.add("theme-fade");
+      applyTheme(next);
+      setTimeout(function(){ root.classList.remove("theme-fade"); }, 700);
+      return;
+    }
+
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width/2, y = r.top + r.height/2;
+    var radius = Math.hypot(Math.max(x, innerWidth-x), Math.max(y, innerHeight-y));
+
+    var t = document.startViewTransition(function(){ applyTheme(next); });
+    t.ready.then(function(){
+      root.animate(
+        { clipPath:["circle(0px at "+x+"px "+y+"px)", "circle("+radius+"px at "+x+"px "+y+"px)"] },
+        { duration:850, easing:"cubic-bezier(.65,0,.2,1)", pseudoElement:"::view-transition-new(root)" }
+      );
+    });
+  });
+});
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA2FrGsXZvf3VdU3qSE6MppM1tHT_hQ6G4",
+    authDomain: "afhimna2025.firebaseapp.com",
+    projectId: "afhimna2025",
+    storageBucket: "afhimna2025.firebasestorage.app",
+    messagingSenderId: "1068917244263",
+    appId: "1:1068917244263:web:9290473360a7f4b17fefc2",
+    measurementId: "G-Q0TCYN528D"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const counterRef = doc(db, "visitor", "counter");
+
+  function animateCounter(finalNumber) {
+    const el = document.getElementById("visitorCount");
+    const duration = 1400;
+    const startTime = performance.now();
+    function update(now) {
+      const p = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.innerText = Math.floor(eased * finalNumber).toLocaleString();
+      if (p < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  async function updateVisitorCount() {
+    try {
+      await updateDoc(counterRef, { count: increment(1) });
+      const docSnap = await getDoc(counterRef);
+      animateCounter(docSnap.data().count);
+    } catch (err) {
+      console.error("Counter error:", err);
+    }
+  }
+
+  updateVisitorCount();
+</script>
+</body>
+</html>
