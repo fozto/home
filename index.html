@@ -222,6 +222,22 @@
       width:calc(50% - 7px);
     }
     .links-msg{ grid-column:1 / -1; color:var(--muted); font-size:14px; }
+
+    /* Fashl "Segera hadir" */
+    .link-button .sub{
+      display:block; margin-top:2px;
+      font-family:'Source Sans 3',sans-serif;
+      font-weight:400; font-size:12px; letter-spacing:.5px;
+      color:var(--muted);
+    }
+    .link-button.soon{
+      cursor:default; pointer-events:none;
+      border-style:dashed;
+      background:var(--glass);
+    }
+    .link-button.soon::before{ display:none; }
+    .link-button.soon.show{ opacity:.55; }
+
     .link-button{
       --mx:50%; --my:50%;
       position:relative;
@@ -432,7 +448,17 @@ document.addEventListener("DOMContentLoaded", function(){
         var a = document.createElement("a");
         a.className = "link-button reveal";
         a.textContent = item.nama || "FASHL";
-        a.href = item.link || "#";
+        if(item.soon || !item.link){
+          a.classList.add("soon");
+          a.setAttribute("aria-disabled", "true");
+          a.setAttribute("tabindex", "-1");
+          var sub = document.createElement("span");
+          sub.className = "sub";
+          sub.textContent = "Segera hadir";
+          a.appendChild(sub);
+        }else{
+          a.href = item.link;
+        }
         linksBox.appendChild(a);
         bindButton(a);
         io.observe(a);
