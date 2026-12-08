@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@300;400;500&display=swap" rel="stylesheet">
 
   <script>
-    // Terapkan tema sebelum render agar tidak berkedip
+    // Terapkan tema + mode ringan sebelum render agar tidak berkedip
     (function(){
       var t;
       try { t = localStorage.getItem("afhimna-theme"); } catch(e){}
@@ -17,6 +17,10 @@
         t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
       }
       document.documentElement.setAttribute("data-theme", t);
+      var lite = matchMedia("(max-width:700px)").matches
+        || matchMedia("(pointer:coarse)").matches
+        || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+      if(lite) document.documentElement.classList.add("lite");
     })();
   </script>
 
@@ -329,6 +333,33 @@
       .profile-wrap{ width:160px; height:160px; }
       .profile-caption.title{ font-size:26px; }
     }
+
+    /* ===== Mode ringan (HP) ===== */
+    html.lite .blob{ filter:none; animation:none; opacity:1; }
+    html.lite .blob.b1{ background:radial-gradient(circle, var(--blob1), transparent 65%); }
+    html.lite .blob.b2{ background:radial-gradient(circle, var(--blob2), transparent 65%); }
+
+    html.lite .link-button,
+    html.lite .visitor-card,
+    html.lite .theme-toggle{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+    html.lite .link-button{ background:var(--glass); }
+    html.lite .link-button::before{ display:none; }
+
+    html.lite .profile-wrap::before,
+    html.lite .profile-wrap::after{ animation:none; }
+    html.lite .profile-caption.title{
+      animation:none; background:none;
+      -webkit-text-fill-color:currentColor; color:var(--text);
+    }
+
+    html.lite .letter{ animation-name:riseLite; will-change:transform,opacity; }
+    @keyframes riseLite{
+      0%{ transform:translate3d(0,0,0); opacity:0; }
+      15%{ opacity:.1; }
+      85%{ opacity:.07; }
+      100%{ transform:translate3d(0,-115vh,0); opacity:0; }
+    }
+
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{ animation:none !important; }
       .letter{ display:none; }
@@ -386,12 +417,16 @@
 document.addEventListener("DOMContentLoaded", function(){
   document.body.classList.add("loaded");
 
+  var root = document.documentElement;
+  var isLite = root.classList.contains("lite");
+
   /* Huruf Arab melayang di latar */
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!reduce){
     var letters = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");
     var bg = document.querySelector(".bg");
-    for(var i=0;i<16;i++){
+    var total = isLite ? 5 : 16;
+    for(var i=0;i<total;i++){
       var s = document.createElement("span");
       s.className = "letter";
       s.textContent = letters[Math.floor(Math.random()*letters.length)];
@@ -423,6 +458,7 @@ document.addEventListener("DOMContentLoaded", function(){
   var linksBox = document.getElementById("links");
 
   function bindButton(b){
+    if(isLite) return;
     b.addEventListener("pointermove", function(e){
       var r = b.getBoundingClientRect();
       b.style.setProperty("--mx", (e.clientX-r.left)+"px");
@@ -470,7 +506,6 @@ document.addEventListener("DOMContentLoaded", function(){
     });
 
   /* Mode gelap / terang */
-  var root = document.documentElement;
   var btn = document.getElementById("themeToggle");
   var meta = document.querySelector('meta[name="theme-color"]');
 
@@ -484,7 +519,7 @@ document.addEventListener("DOMContentLoaded", function(){
   btn.addEventListener("click", function(){
     var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
 
-    if(!document.startViewTransition || reduce){
+    if(!document.startViewTransition || reduce || isLite){
       root.classList.add("theme-fade");
       applyTheme(next);
       setTimeout(function(){ root.classList.remove("theme-fade"); }, 700);
