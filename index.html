@@ -171,8 +171,7 @@
     .profile-wrap.show{ transform:scale(1); }
     .profile-wrap::before{
       content:""; position:absolute; inset:-5px; border-radius:50%;
-      background:conic-gradient(from 0deg, var(--accent), transparent 35%, var(--accent) 70%, transparent);
-      animation:spin 9s linear infinite;
+      background:var(--accent);
       -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
               mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
     }
